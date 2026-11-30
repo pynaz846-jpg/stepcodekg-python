@@ -553,9 +553,9 @@ elif st.session_state.page == "mentor_login":
     with col2:
         with st.container(border=True):
             st.subheader("👨‍🏫 Ментордун кабинетине кирүү")
-            pwd = st.text_input("Ментордун сыр сөзүн жазыңыз (демейки: mentor123):", type="password")
+            pwd = st.text_input("Cыр сөзүн жазыңыз ", type="password")
             if st.button("Кирүү 🔐"):
-                if pwd == "mentor123":
+                if pwd == "nazira2025":
                     st.session_state.page = "mentor_dash"
                     st.rerun()
                 else:
