@@ -326,7 +326,7 @@ if st.session_state.page == "home":
         '<div class="top-badge">⚡ ЗАМАНБАП ИНФОРМАТИКА ЖАНА AI МЕЙКИНДИГИ ⚡</div>'
         f'<div class="hero-ai-space"><img src="{py_icon}"></div>'
         '<div class="main-title">Кош келиңиз StepCodeKg\'ге!</div>'
-        '<div class="sub-title">Python программалоо тилин нейро-технологиялар менен оңой жана кызыктуу үйрөнүңүз</div>'
+        '<div class="sub-title">Python программалоо тилин оңой жана кызыктуу үйрөнүңүз</div>'
     )
     st.markdown(hero_html, unsafe_allow_html=True)
 
@@ -339,7 +339,7 @@ if st.session_state.page == "home":
                     st.session_state.page = "student_login"
                     st.rerun()
             st.write("")
-            if st.button("📚 Python Презентациясын окуу (Окуу куралы)"):
+            if st.button("📚 Python окуу (Окуу куралы)"):
                 st.session_state.slide_idx = 0
                 st.session_state.page = "presentation"
                 st.rerun()
@@ -363,12 +363,12 @@ elif st.session_state.page == "student_login":
             st.write("Аты-жөнүңүздү жазып, классыңызды тандап, сүрөтүңүздү жүктөңүз.")
 
             with st.form("student_reg"):
-                s_name = st.text_input("Аты-жөнүңүз:", placeholder="Мисалы: Асанов Үсөн")
+                s_name = st.text_input("Аты-жөнүңүз:", placeholder="Мисалы: Асанов Элдос")
                 c_cls1, c_cls2 = st.columns(2)
                 with c_cls1:
                     s_grade = st.selectbox("Классыңыз:", ["7-класс", "8-класс", "9-класс", "10-класс", "11-класс", "Студент / Башка"])
                 with c_cls2:
-                    s_letter = st.selectbox("Класс тамгасы:", ["А", "Б", "В", "Г", "Д", "Жок"])
+                    s_letter = st.selectbox("Класс тамгасы:", ["А", "Б", "В", "Жок"])
                 s_avatar = st.file_uploader("Сүрөтүңүз (Аватарка):", type=["png", "jpg", "jpeg"])
                 submit_s = st.form_submit_button("Кабинетке кирүү 🚀")
 
@@ -441,7 +441,7 @@ elif st.session_state.page == "student_dash":
     with st.container(border=True):
         st.subheader("📖 Окуу куралы жана Презентация")
         st.write("Тест тапшырардан мурун бардык темаларды слайддар аркылуу кайталап чыгыңыз.")
-        if st.button("📚 Презентацияны ачуу (Артка / Кийинки слайддар)"):
+        if st.button("📚 Презентацияны ачуу"):
             st.session_state.slide_idx = 0
             st.session_state.page = "presentation"
             st.rerun()
