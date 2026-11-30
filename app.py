@@ -422,14 +422,36 @@ def create_certificate(name, scores_dict, avatar_b64, class_info=""):
     return buf.getvalue()
 
 def render_graphical_evaluation(scores_dict):
-    st.subheader("📊 Деңгээлдер боюнча графикалык баалоо")
-    for lvl in QUIZ_DATA.keys():
-        short_name = lvl.split(":")[0]
-        sc = scores_dict.get(lvl, 0)
-        pct = int((sc / 30) * 100)
-        grade = get_grade(sc) if lvl in scores_dict else "Тапшырыла элек"
-        st.write(f"**{short_name}:** {sc}/30 ({pct}%) — {grade}")
-        st.progress(pct / 100)
+    st.subheader("📊 Жыйынтык жана Баалоо")
+    total_sc = sum(scores_dict.values())
+    max_sc = len(QUIZ_DATA) * 30
+    pct = round((total_sc / max_sc) * 100, 1) if max_sc > 0 else 0
+    grade_num, grade_text, grade_color = get_grade(total_sc, max_sc)
+
+    dash_len = int((pct / 100) * 251)
+    gauge_html = f"""
+    <div style="background: rgba(255,255,255,0.95); color: #1e293b; border-radius: 20px; padding: 24px; text-align: center; box-shadow: 0 8px 25px rgba(0,0,0,0.25);">
+        <div style="background: #22c55e; color: white; font-weight: bold; padding: 8px 16px; border-radius: 10px; font-size: 18px; margin-bottom: 15px;">
+            ⭐ Жыйынтык (Результат)
+        </div>
+        <svg viewBox="0 0 200 115" style="width: 240px; margin: 0 auto; display: block;">
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round"/>
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{grade_color}" stroke-width="18" stroke-linecap="round" stroke-dasharray="{dash_len} 251"/>
+            <text x="100" y="88" text-anchor="middle" font-size="28" font-weight="800" fill="{grade_color}">{pct}%</text>
+            <text x="20" y="113" text-anchor="middle" font-size="11" fill="#64748b">0</text>
+            <text x="180" y="113" text-anchor="middle" font-size="11" fill="#64748b">100</text>
+        </svg>
+        <div style="margin-top: 10px; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 12px;">
+            <span>Бааңыз: {grade_text}</span>
+            <span style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 4px solid {grade_color}; color: {grade_color}; font-size: 24px; font-weight: 900;">{grade_num}</span>
+        </div>
+        <div style="margin-top: 14px; font-size: 16px; color: #475569;">
+            Топтогон упай: <b>{total_sc} / {max_sc}</b>
+        </div>
+    </div>
+    """
+    st.markdown(gauge_html, unsafe_allow_html=True)
+
 # ================= 1. БАШКЫ БЕТ (StepCodeKg) =================
 if st.session_state.page == "home":
     set_page_style("home")
