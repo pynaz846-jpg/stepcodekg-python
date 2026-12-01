@@ -177,8 +177,27 @@ def set_page_style(page_type):
     [data-testid="stFormSubmitButton"] button p {{
         color: #ffffff !important;
     }}
+        /* Excel жана Сертификат жүктөө баскычтарын кочкул жашыл, ак жазуулуу кылуу */
+    [data-testid="stDownloadButton"] button {{
+        background: linear-gradient(135deg, #15803d 0%, #16a34a 100%) !important;
+        color: #ffffff !important;
+        border: 2px solid #86efac !important;
+        border-radius: 12px !important;
+        font-weight: 700 !important;
+        padding: 10px 20px !important;
+        width: 100% !important;
+    }}
+    [data-testid="stDownloadButton"] button p,
+    [data-testid="stDownloadButton"] button span {{
+        color: #ffffff !important;
+        font-size: 16px !important;
+    }}
+    [data-testid="stDownloadButton"] button:hover {{
+        background: #22c55e !important;
+        border-color: #ffffff !important;
+    }}
 
-
+    
     </style>
     <div class="floating-container">
         <div class="float-box box1"><img src="{py_icon}"></div>
