@@ -189,16 +189,129 @@ def set_page_style(page_type):
     """
     st.markdown(css, unsafe_allow_html=True)
 
-def get_grade(score, total=30):
-    percent = (score / total) * 100
-    if percent >= 85:
-        return "5 (Эң жакшы)"
-    elif percent >= 70:
-        return "4 (Жакшы)"
-    elif percent >= 50:
-        return "3 (Канааттандырарлык)"
+def create_certificate(name, scores_dict, avatar_b64, class_info="", cert_num="001"):
+    width, height = 1200, 800
+    cert = Image.new("RGB", (width, height), "#f8fafc")
+    draw = ImageDraw.Draw(cert)
+
+    # Сол жактагы караңгы кибер-панель
+    left_w = 420
+    draw.rectangle([0, 0, left_w, height], fill="#060c24")
+    draw.rectangle([left_w, 0, left_w + 8, height], fill="#ffd43b")
+    draw.rectangle([18, 18, width - 18, height - 18], outline="#38bdf8", width=4)
+
+    def get_font(size, bold=False):
+        font_paths = [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf",
+            "arialbd.ttf" if bold else "arial.ttf"
+        ]
+        for fp in font_paths:
+            try:
+                return ImageFont.truetype(fp, size)
+            except Exception:
+                continue
+        return ImageFont.load_default()
+
+    f_title = get_font(48, bold=True)
+    f_sub = get_font(22, bold=True)
+    f_name = get_font(30, bold=True)
+    f_body = get_font(20, bold=False)
+    f_small = get_font(17, bold=False)
+    f_badge = get_font(22, bold=True)
+
+    # Сол панель: Аталышы жана Аватарка
+    draw.text((left_w // 2, 55), "STEPCODE.KG", fill="#38bdf8", font=f_sub, anchor="mm")
+    draw.text((left_w // 2, 85), f"СЕРТИФИКАТ № SC-{cert_num}", fill="#ffd43b", font=f_small, anchor="mm")
+
+    avatar_y = 120
+    if avatar_b64:
+        try:
+            avatar_bytes = base64.b64decode(avatar_b64)
+            avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
+            avatar = ImageOps.fit(avatar, (175, 175), centering=(0.5, 0.5))
+            mask = Image.new("L", (175, 175), 0)
+            ImageDraw.Draw(mask).ellipse((0, 0, 175, 175), fill=255)
+            cert.paste(avatar, (left_w // 2 - 87, avatar_y), mask)
+        except Exception:
+            pass
     else:
-        return "2 (Кайра даярдануу керек)"
+        draw.ellipse((left_w // 2 - 87, avatar_y, left_w // 2 + 87, avatar_y + 175), fill="#1e293b")
+
+    draw.ellipse((left_w // 2 - 90, avatar_y - 3, left_w // 2 + 90, avatar_y + 178), outline="#ffd43b", width=5)
+
+    # Окуучунун аты-жөнү жана классы
+    name_lines = name.upper().split()
+    y_cursor = 330
+    for part in name_lines[:3]:
+        draw.text((left_w // 2, y_cursor), part, fill="#ffffff", font=f_name, anchor="mm")
+        y_cursor += 35
+
+    if class_info:
+        draw.text((left_w // 2, y_cursor + 6), class_info.upper(), fill="#38bdf8", font=f_small, anchor="mm")
+
+    # Жалпы упай кутучасы
+    total_score = sum(scores_dict.values())
+    max_score = len(QUIZ_DATA) * 30
+    percent = round((total_score / max_score) * 100, 1)
+    grade_num, _, _ = get_grade(total_score, max_score)
+
+    draw.rounded_rectangle([45, 455, left_w - 45, 545], radius=16, fill="#111c44", outline="#38bdf8", width=2)
+    draw.text((left_w // 2, 480), "ЖАЛПЫ ЖЫЙЫНТЫК", fill="#94a3b8", font=f_small, anchor="mm")
+    draw.text((left_w // 2, 515), f"{total_score} / {max_score} ({percent}%) — Баа: {grade_num}", fill="#ffd43b", font=f_badge, anchor="mm")
+
+    # 4-сүрөттөгүдөй Хрусталь Python Сыйлык-Статуэткасы (Подиумда)
+    cx, cy = left_w // 2, 650
+    # Подиум
+    draw.ellipse((cx - 75, cy + 55, cx + 75, cy + 85), fill="#0284c7", outline="#38bdf8", width=3)
+    draw.rectangle((cx - 75, cy + 70, cx + 75, cy + 105), fill="#0f172a")
+    # Хрусталь алты бурчтук
+    hex_pts = [(cx, cy - 60), (cx + 55, cy - 28), (cx + 55, cy + 28), (cx, cy + 60), (cx - 55, cy + 28), (cx - 55, cy - 28)]
+    draw.polygon(hex_pts, fill="#0c4a6e", outline="#7dd3fc", width=4)
+    # Ичиндеги көк-сары Python белгиси
+    draw.rounded_rectangle([cx - 24, cy - 26, cx + 10, cy + 4], radius=10, fill="#38bdf8")
+    draw.rounded_rectangle([cx - 10, cy - 4, cx + 24, cy + 26], radius=10, fill="#ffd43b")
+    draw.ellipse((cx - 16, cy - 20, cx - 10, cy - 14), fill="#060c24")
+    draw.ellipse((cx + 10, cy + 14, cx + 16, cy + 20), fill="#060c24")
+
+    # Оң панель: Сертификат тексти жана Деңгээлдер
+    right_center = left_w + (width - left_w) // 2
+    draw.text((right_center, 85), "СЕРТИФИКАТ", fill="#0f172a", font=f_title, anchor="mm")
+    draw.line([(left_w + 120, 125), (width - 120, 125)], fill="#38bdf8", width=4)
+
+    draw.text((right_center, 170), "Бул расмий сертификат жогорудагы окуучунун", fill="#475569", font=f_body, anchor="mm")
+    draw.text((right_center, 202), "«Python программалоо тили» курсун ийгиликтүү", fill="#0f172a", font=f_sub, anchor="mm")
+    draw.text((right_center, 234), "аяктагандыгын тастыктайт.", fill="#475569", font=f_body, anchor="mm")
+
+    draw.text((left_w + 60, 295), "Бөлүмдөр боюнча жетишкендиктер:", fill="#0f172a", font=f_sub)
+    bar_y = 340
+    for lvl in QUIZ_DATA.keys():
+        parts = lvl.split(":")
+        short_lvl = parts + ": " + parts.strip()[:26] if len(parts) > 1 else lvl[:30]
+        sc = scores_dict.get(lvl, 0)
+        lvl_pct = int((sc / 30) * 100)
+        bar_color = "#16a34a" if lvl_pct > 80 else ("#2563eb" if lvl_pct > 55 else "#d97706")
+
+        draw.text((left_w + 60, bar_y), f"{short_lvl}", fill="#334155", font=f_small)
+        draw.text((width - 60, bar_y), f"{sc}/30 ({lvl_pct}%)", fill=bar_color, font=f_small, anchor="ra")
+
+        bar_x1, bar_x2 = left_w + 60, width - 60
+        draw.rounded_rectangle([bar_x1, bar_y + 24, bar_x2, bar_y + 38], radius=7, fill="#e2e8f0")
+        fill_w = int((bar_x2 - bar_x1) * (lvl_pct / 100))
+        if fill_w > 0:
+            draw.rounded_rectangle([bar_x1, bar_y + 24, bar_x1 + fill_w, bar_y + 38], radius=7, fill=bar_color)
+
+        bar_y += 72
+
+    today = datetime.now().strftime("%d.%m.%Y")
+    draw.line([(left_w + 60, 690), (width - 60, 690)], fill="#cbd5e1", width=2)
+    draw.text((left_w + 60, 725), f"Берилген күнү: {today}", fill="#475569", font=f_small)
+    draw.text((width - 60, 725), "Ментор: StepCodeKg AI 🐍", fill="#2563eb", font=f_sub, anchor="ra")
+
+    buf = io.BytesIO()
+    cert.save(buf, format="PNG")
+    return buf.getvalue()
+
 def create_certificate(name, scores_dict, avatar_b64, class_info=""):
     width, height = 1200, 800
     cert = Image.new("RGB", (width, height), "#f8fafc")
@@ -307,27 +420,38 @@ def create_certificate(name, scores_dict, avatar_b64, class_info=""):
     buf = io.BytesIO()
     cert.save(buf, format="PNG")
     return buf.getvalue()
-def get_grade(score, total=30):
-    percent = (score / total) * 100
-    if percent > 80:
-        return "5", "Азаматсың! (Эң жакшы)", "#22c55e"
-    elif percent > 55:
-        return "4", "Жакшы!", "#38bdf8"
-    elif percent > 35:
-        return "3", "Канааттандырарлык", "#eab308"
-    else:
-        return "2", "Кайра даярдан!", "#ef4444"
-
 
 def render_graphical_evaluation(scores_dict):
-    st.subheader("📊 Деңгээлдер боюнча графикалык баалоо")
-    for lvl in QUIZ_DATA.keys():
-        short_name = lvl.split(":")[0]
-        sc = scores_dict.get(lvl, 0)
-        pct = int((sc / 30) * 100)
-        grade = get_grade(sc) if lvl in scores_dict else "Тапшырыла элек"
-        st.write(f"**{short_name}:** {sc}/30 ({pct}%) — {grade}")
-        st.progress(pct / 100)
+    st.subheader("📊 Жыйынтык жана Баалоо")
+    total_sc = sum(scores_dict.values())
+    max_sc = len(QUIZ_DATA) * 30
+    pct = round((total_sc / max_sc) * 100, 1) if max_sc > 0 else 0
+    grade_num, grade_text, grade_color = get_grade(total_sc, max_sc)
+
+    dash_len = int((pct / 100) * 251)
+    gauge_html = f"""
+    <div style="background: rgba(255,255,255,0.95); color: #1e293b; border-radius: 20px; padding: 24px; text-align: center; box-shadow: 0 8px 25px rgba(0,0,0,0.25);">
+        <div style="background: #22c55e; color: white; font-weight: bold; padding: 8px 16px; border-radius: 10px; font-size: 18px; margin-bottom: 15px;">
+            ⭐ Жыйынтык (Результат)
+        </div>
+        <svg viewBox="0 0 200 115" style="width: 240px; margin: 0 auto; display: block;">
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round"/>
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{grade_color}" stroke-width="18" stroke-linecap="round" stroke-dasharray="{dash_len} 251"/>
+            <text x="100" y="88" text-anchor="middle" font-size="28" font-weight="800" fill="{grade_color}">{pct}%</text>
+            <text x="20" y="113" text-anchor="middle" font-size="11" fill="#64748b">0</text>
+            <text x="180" y="113" text-anchor="middle" font-size="11" fill="#64748b">100</text>
+        </svg>
+        <div style="margin-top: 10px; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 12px;">
+            <span>Бааңыз: {grade_text}</span>
+            <span style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 4px solid {grade_color}; color: {grade_color}; font-size: 24px; font-weight: 900;">{grade_num}</span>
+        </div>
+        <div style="margin-top: 14px; font-size: 16px; color: #475569;">
+            Топтогон упай: <b>{total_sc} / {max_sc}</b>
+        </div>
+    </div>
+    """
+    st.markdown(gauge_html, unsafe_allow_html=True)
+
 # ================= 1. БАШКЫ БЕТ (StepCodeKg) =================
 if st.session_state.page == "home":
     set_page_style("home")
@@ -337,7 +461,7 @@ if st.session_state.page == "home":
         '<div class="top-badge">⚡ ЗАМАНБАП ИНФОРМАТИКА ЖАНА AI МЕЙКИНДИГИ ⚡</div>'
         f'<div class="hero-ai-space"><img src="{py_icon}"></div>'
         '<div class="main-title">Кош келиңиз StepCodeKg\'ге!</div>'
-        '<div class="sub-title">Python программалоо тилин нейро-технологиялар менен оңой жана кызыктуу үйрөнүңүз</div>'
+        '<div class="sub-title">Python программалоо тилин оңой жана кызыктуу үйрөнүңүз</div>'
     )
     st.markdown(hero_html, unsafe_allow_html=True)
 
@@ -350,7 +474,7 @@ if st.session_state.page == "home":
                     st.session_state.page = "student_login"
                     st.rerun()
             st.write("")
-            if st.button("📚 Python Презентациясын окуу (Окуу куралы)"):
+            if st.button("📚 Python окуу (Окуу куралы)"):
                 st.session_state.slide_idx = 0
                 st.session_state.page = "presentation"
                 st.rerun()
@@ -374,12 +498,12 @@ elif st.session_state.page == "student_login":
             st.write("Аты-жөнүңүздү жазып, классыңызды тандап, сүрөтүңүздү жүктөңүз.")
 
             with st.form("student_reg"):
-                s_name = st.text_input("Аты-жөнүңүз:", placeholder="Мисалы: Асанов Үсөн")
+                s_name = st.text_input("Аты-жөнүңүз:", placeholder="Мисалы: Асанов Элдос")
                 c_cls1, c_cls2 = st.columns(2)
                 with c_cls1:
                     s_grade = st.selectbox("Классыңыз:", ["7-класс", "8-класс", "9-класс", "10-класс", "11-класс", "Студент / Башка"])
                 with c_cls2:
-                    s_letter = st.selectbox("Класс тамгасы:", ["А", "Б", "В", "Г", "Д", "Жок"])
+                    s_letter = st.selectbox("Класс тамгасы:", ["А", "Б", "В", "Жок"])
                 s_avatar = st.file_uploader("Сүрөтүңүз (Аватарка):", type=["png", "jpg", "jpeg"])
                 submit_s = st.form_submit_button("Кабинетке кирүү 🚀")
 
@@ -452,7 +576,7 @@ elif st.session_state.page == "student_dash":
     with st.container(border=True):
         st.subheader("📖 Окуу куралы жана Презентация")
         st.write("Тест тапшырардан мурун бардык темаларды слайддар аркылуу кайталап чыгыңыз.")
-        if st.button("📚 Презентацияны ачуу (Артка / Кийинки слайддар)"):
+        if st.button("📚 Презентацияны ачуу"):
             st.session_state.slide_idx = 0
             st.session_state.page = "presentation"
             st.rerun()
@@ -564,9 +688,10 @@ elif st.session_state.page == "mentor_login":
     with col2:
         with st.container(border=True):
             st.subheader("👨‍🏫 Ментордун кабинетине кирүү")
-            pwd = st.text_input("Ментордун сыр сөзүн жазыңыз (демейки: mentor123):", type="password")
+            pwd = st.text_input("Cыр сөзүн жазыңыз ", type="password")
             if st.button("Кирүү 🔐"):
-                if pwd == "mentor123":
+                if pwd == st.secrets["MENTOR_PASSWORD"]:
+
                     st.session_state.page = "mentor_dash"
                     st.rerun()
                 else:
@@ -885,4 +1010,3 @@ elif st.session_state.page == "presentation":
             if st.button("Кийинки ➡️"):
                 st.session_state.slide_idx += 1
                 st.rerun()
-
