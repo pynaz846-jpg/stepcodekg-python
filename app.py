@@ -2,6 +2,7 @@ import streamlit as st
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import io
 import json
+import csv
 import os
 import base64
 import random
@@ -726,6 +727,31 @@ elif st.session_state.page == "mentor_dash":
     else:
         with st.container(border=True):
             st.subheader("📋 Окуучулардын тизмеси жана жыйынтыктары")
+                        # Excel (CSV) файл даярдоо
+            csv_buf = io.StringIO()
+            writer = csv.writer(csv_buf, delimiter=";")
+            levels_list = list(QUIZ_DATA.keys())
+            headers = ["№", "Аты-жөнү", "Классы"] + [lvl.split(":") for lvl in levels_list] + ["Жалпы упай", "Пайыз (%)", "Жыйынтык баа"]
+            writer.writerow(headers)
+
+            max_possible = len(levels_list) * 30
+            for i, (st_name, st_info) in enumerate(db.items(), start=1):
+                st_scores = st_info.get("scores", {})
+                row_scores = [st_scores.get(lvl, 0) for lvl in levels_list]
+                tot = sum(row_scores)
+                pct_val = round((tot / max_possible) * 100, 1) if max_possible > 0 else 0
+                grade_val = get_grade(tot, max_possible)
+                writer.writerow([i, st_name, st_info.get("class_info", "-")] + row_scores + [tot, f"{pct_val}%", grade_val])
+
+            csv_bytes = csv_buf.getvalue().encode("utf-8-sig")
+            st.download_button(
+                label="📊 Бардык жыйынтыктарды Excel (CSV) түрүндө жүктөп алуу",
+                data=csv_bytes,
+                file_name=f"StepCodeKg_Жыйынтыктар_{datetime.now().strftime('%d_%m_%Y')}.csv",
+                mime="text/csv"
+            )
+            st.divider()
+
             for student_name, info in db.items():
                 with st.expander(f"👤 {student_name} — Жалпы упай: {sum(info['scores'].values())} / 120"):
                     sc_col1, sc_col2 = st.columns(2)
