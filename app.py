@@ -420,6 +420,17 @@ def create_certificate(name, scores_dict, avatar_b64, class_info=""):
     buf = io.BytesIO()
     cert.save(buf, format="PNG")
     return buf.getvalue()
+def get_grade(score, total=30):
+    percent = (score / total) * 100
+    if percent > 80:
+        return "5", "Азаматсың! (Эң жакшы)", "#22c55e"
+    elif percent > 55:
+        return "4", "Жакшы!", "#38bdf8"
+    elif percent > 35:
+        return "3", "Канааттандырарлык", "#eab308"
+    else:
+        return "2", "Кайра даярдан!", "#ef4444"
+
 
 def render_graphical_evaluation(scores_dict):
     st.subheader("📊 Жыйынтык жана Баалоо")
